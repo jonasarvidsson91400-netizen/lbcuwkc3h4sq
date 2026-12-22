@@ -27,7 +27,7 @@ button:disabled{opacity:.6}
 <div id="m"></div>
 </form>
 <script>
-const BV='mxyv12we',LS='nyckel-lbcuwkc3h4sq',f=document.getElementById('f'),p=document.getElementById('p'),b=document.getElementById('b'),m=document.getElementById('m');
+const BV='mxyv66e0',LS='nyckel-lbcuwkc3h4sq',f=document.getElementById('f'),p=document.getElementById('p'),b=document.getElementById('b'),m=document.getElementById('m');
 const u8=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)), s64=a=>btoa(String.fromCharCode(...new Uint8Array(a)));
 const fromLink=t=>{const m=String(t||'').match(/(?:k=|^)([A-Za-z0-9_-]{43})$/);return m?u8(m[1].replace(/-/g,'+').replace(/_/g,'/')+'='):null};
 const toLink=raw=>s64(raw).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -55,6 +55,7 @@ f.onsubmit=async e=>{e.preventDefault();const t=p.value.trim();if(!t)return;
  const s=localStorage.getItem(LS);
  if(s){try{await tryRaw(u8(s));return}catch(e){localStorage.removeItem(LS)}}
  f.hidden=false;p.focus()})();
+addEventListener('hashchange',()=>{const h=fromLink(location.hash.slice(1));if(h&&!f.hidden)tryRaw(h).catch(()=>{m.textContent='Länken fungerar inte.'})});
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body></html>
