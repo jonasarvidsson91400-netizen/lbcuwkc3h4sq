@@ -22,13 +22,18 @@ button:disabled{opacity:.6}
 <form id="f" hidden autocomplete="on">
 <img src="icons/icon-192.png" alt="">
 <h1>Lion Bar Koll</h1>
-<input id="p" type="password" placeholder="Lösenord" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false">
+<input id="p" type="password" placeholder="Lösenord eller länk" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false">
 <button id="b">Öppna</button>
 <div id="m"></div>
 </form>
 <script>
-const BV='mxyunx1b',LS='nyckel-lbcuwkc3h4sq',f=document.getElementById('f'),p=document.getElementById('p'),b=document.getElementById('b'),m=document.getElementById('m');
+const BV='mxyv12we',LS='nyckel-lbcuwkc3h4sq',f=document.getElementById('f'),p=document.getElementById('p'),b=document.getElementById('b'),m=document.getElementById('m');
 const u8=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)), s64=a=>btoa(String.fromCharCode(...new Uint8Array(a)));
+const fromLink=t=>{const m=String(t||'').match(/(?:k=|^)([A-Za-z0-9_-]{43})$/);return m?u8(m[1].replace(/-/g,'+').replace(/_/g,'/')+'='):null};
+const toLink=raw=>s64(raw).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const imp=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+async function tryRaw(raw){const k=await imp(raw);await dec(k,await bin('app.bin'));localStorage.setItem(LS,s64(raw));
+ history.replaceState(null,'',location.pathname+'#k='+toLink(raw));await openApp(k)}
 const V=typeof BV==='string'?'?v='+BV:'';
 const bin=async n=>new Uint8Array(await (await fetch('d/'+n+V)).arrayBuffer());
 const dec=async(k,a)=>crypto.subtle.decrypt({name:'AES-GCM',iv:a.slice(0,12)},k,a.slice(12));
@@ -40,14 +45,15 @@ async function openApp(k){
  const IMGS={};await Promise.all(Object.entries(map).map(async([name,n])=>{IMGS[name]=URL.createObjectURL(new Blob([await dec(k,await bin(n))],{type:'image/jpeg'}))}));
  window.IMGS=IMGS;
  document.open();document.write(html.replace('<head>','<head><script>window.IMGS='+JSON.stringify(IMGS)+'<\/script>'));document.close()}
-f.onsubmit=async e=>{e.preventDefault();const pw=p.value.trim().toLowerCase().replace(/[\s-]/g,'');if(!pw)return;
+f.onsubmit=async e=>{e.preventDefault();const t=p.value.trim();if(!t)return;
  b.disabled=true;b.textContent='Öppnar…';m.textContent='';
- try{const k=await deriveKey(pw);const raw=await crypto.subtle.exportKey('raw',k);
-  const kk=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
-  await dec(kk,await bin('app.bin'));localStorage.setItem(LS,s64(raw));await openApp(kk)}
+ try{const lr=fromLink(t);if(lr){await tryRaw(lr);return}
+  const k=await deriveKey(t.toLowerCase().replace(/[\s-]/g,''));await tryRaw(await crypto.subtle.exportKey('raw',k))}
  catch(err){m.textContent='Fel lösenord. Försök igen.';b.disabled=false;b.textContent='Öppna';p.select()}};
-(async()=>{const s=localStorage.getItem(LS);
- if(s){try{await openApp(await crypto.subtle.importKey('raw',u8(s),'AES-GCM',false,['decrypt']));return}catch(e){localStorage.removeItem(LS)}}
+(async()=>{const h=fromLink(location.hash.slice(1));
+ if(h){try{await tryRaw(h);return}catch(e){history.replaceState(null,'',location.pathname)}}
+ const s=localStorage.getItem(LS);
+ if(s){try{await tryRaw(u8(s));return}catch(e){localStorage.removeItem(LS)}}
  f.hidden=false;p.focus()})();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
