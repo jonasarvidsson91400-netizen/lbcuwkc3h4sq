@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="sv"><head><meta charset="utf-8"><title>Lion Bar Koll</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lion Bar">
+<meta name="theme-color" content="#F7F4ED">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#F7F4ED;color:#1D1913;font:17px -apple-system,system-ui,sans-serif}
+form{width:min(360px,88vw);text-align:center}
+img{width:96px;height:96px;border-radius:22px}
+h1{font-size:24px;margin:14px 0 20px}
+input{width:100%;font:inherit;font-size:20px;padding:14px 16px;border:1px solid #E2DACB;border-radius:14px;background:#fff;text-align:center;letter-spacing:1px}
+button{width:100%;margin-top:12px;font:600 18px -apple-system,system-ui,sans-serif;padding:14px;border:0;border-radius:14px;background:#A97C1F;color:#fff}
+button:disabled{opacity:.6}
+#m{min-height:24px;margin-top:12px;color:#C23B3B;font-size:15px}
+</style></head>
+<body>
+<form id="f" hidden autocomplete="on">
+<img src="icons/icon-192.png" alt="">
+<h1>Lion Bar Koll</h1>
+<input id="p" type="password" placeholder="Lösenord" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false">
+<button id="b">Öppna</button>
+<div id="m"></div>
+</form>
+<script>
+const LS='nyckel-lbcuwkc3h4sq',f=document.getElementById('f'),p=document.getElementById('p'),b=document.getElementById('b'),m=document.getElementById('m');
+const u8=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)), s64=a=>btoa(String.fromCharCode(...new Uint8Array(a)));
+const bin=async n=>new Uint8Array(await (await fetch('d/'+n)).arrayBuffer());
+const dec=async(k,a)=>crypto.subtle.decrypt({name:'AES-GCM',iv:a.slice(0,12)},k,a.slice(12));
+async function deriveKey(pw){const l=await (await fetch('d/l.json')).json();
+ const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',salt:u8(l.salt),iterations:l.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},true,['decrypt'])}
+async function openApp(k){
+ const {html,map}=JSON.parse(new TextDecoder().decode(await dec(k,await bin('app.bin'))));
+ const IMGS={};await Promise.all(Object.entries(map).map(async([name,n])=>{IMGS[name]=URL.createObjectURL(new Blob([await dec(k,await bin(n))],{type:'image/jpeg'}))}));
+ window.IMGS=IMGS;
+ document.open();document.write(html.replace('<head>','<head><script>window.IMGS='+JSON.stringify(IMGS)+'<\/script>'));document.close()}
+f.onsubmit=async e=>{e.preventDefault();const pw=p.value.trim().toLowerCase().replace(/[\s-]/g,'');if(!pw)return;
+ b.disabled=true;b.textContent='Öppnar…';m.textContent='';
+ try{const k=await deriveKey(pw);const raw=await crypto.subtle.exportKey('raw',k);
+  const kk=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+  await dec(kk,await bin('app.bin'));localStorage.setItem(LS,s64(raw));await openApp(kk)}
+ catch(err){m.textContent='Fel lösenord. Försök igen.';b.disabled=false;b.textContent='Öppna';p.select()}};
+(async()=>{const s=localStorage.getItem(LS);
+ if(s){try{await openApp(await crypto.subtle.importKey('raw',u8(s),'AES-GCM',false,['decrypt']));return}catch(e){localStorage.removeItem(LS)}}
+ f.hidden=false;p.focus()})();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body></html>
